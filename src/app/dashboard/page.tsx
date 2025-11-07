@@ -1,3 +1,5 @@
+'use client';
+
 import {
   Card,
   CardContent,
@@ -11,8 +13,42 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { PlusCircle } from 'lucide-react';
+import { useCollection, useUser, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, query, orderBy } from 'firebase/firestore';
+import type { Verification } from '@/lib/types';
 
 export default function DashboardPage() {
+  const { user } = useUser();
+  const firestore = useFirestore();
+
+  const verificationsQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(collection(firestore, 'users', user.uid, 'verifications'), orderBy('uploadedAt', 'desc'));
+  }, [firestore, user]);
+
+  const { data: verifications, isLoading } = useCollection<Verification>(verificationsQuery);
+
+  const stats = useMemo(() => {
+    if (!verifications) {
+      return {
+        total: 0,
+        fullyVerified: 0,
+        mismatches: 0,
+        pending: 0,
+        successRate: '0.0'
+      };
+    }
+
+    const total = verifications.length;
+    const fullyVerified = verifications.filter(v => v.status === 'FULLY_VERIFIED').length;
+    const mismatches = verifications.filter(v => v.status === 'MISMATCH').length;
+    const pending = verifications.filter(v => v.status === 'PARTIAL_VERIFIED').length;
+    const successRate = total > 0 ? ((fullyVerified / total) * 100).toFixed(1) : '0.0';
+
+    return { total, fullyVerified, mismatches, pending, successRate };
+  }, [verifications]);
+
+
   return (
     <div className="flex flex-col gap-8">
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -34,8 +70,8 @@ export default function DashboardPage() {
             </svg>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">1,254</div>
-            <p className="text-xs text-muted-foreground">+20.1% from last month</p>
+            {isLoading ? <Skeleton className="h-7 w-16" /> : <div className="text-2xl font-bold">{stats.total}</div>}
+            <p className="text-xs text-muted-foreground">Total verifications performed</p>
           </CardContent>
         </Card>
         <Card>
@@ -56,8 +92,8 @@ export default function DashboardPage() {
             </svg>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">982</div>
-            <p className="text-xs text-muted-foreground">78.3% success rate</p>
+             {isLoading ? <Skeleton className="h-7 w-16" /> : <div className="text-2xl font-bold">{stats.fullyVerified}</div>}
+            <p className="text-xs text-muted-foreground">{stats.successRate}% success rate</p>
           </CardContent>
         </Card>
         <Card>
@@ -79,7 +115,7 @@ export default function DashboardPage() {
             </svg>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">102</div>
+            {isLoading ? <Skeleton className="h-7 w-16" /> : <div className="text-2xl font-bold">{stats.mismatches}</div>}
             <p className="text-xs text-muted-foreground">Needs manual review</p>
           </CardContent>
         </Card>
@@ -100,7 +136,7 @@ export default function DashboardPage() {
             </svg>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">170</div>
+            {isLoading ? <Skeleton className="h-7 w-16" /> : <div className="text-2xl font-bold">{stats.pending}</div>}
             <p className="text-xs text-muted-foreground">Partially verified items</p>
           </CardContent>
         </Card>
