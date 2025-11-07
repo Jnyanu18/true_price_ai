@@ -1,8 +1,8 @@
 'use client'
 
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
-import React from 'react';
+import React, { useEffect } from 'react';
 import type { Verification } from '@/lib/types';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collectionGroup, query } from 'firebase/firestore';
@@ -18,35 +18,22 @@ L.Icon.Default.mergeOptions({
     shadowUrl: 'https://unpkg.com/leaflet@1.7.1/dist/images/marker-shadow.png',
 });
 
+function Markers({ verifications }: { verifications: Verification[] }) {
+  const map = useMap();
 
-export default function MapView() {
-  const firestore = useFirestore();
+  useEffect(() => {
+    if (verifications.length > 0) {
+      const validLocations = verifications.filter(v => v.location?.lat && v.location?.lng);
+      if (validLocations.length > 0) {
+        const bounds = new L.LatLngBounds(validLocations.map(v => [v.location!.lat, v.location!.lng]));
+        map.fitBounds(bounds, { padding: [50, 50] });
+      }
+    }
+  }, [verifications, map]);
 
-  // Query for all verifications across all users.
-  // NOTE: This requires a Firestore index on the 'verifications' collection group.
-  const verificationsQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return query(collectionGroup(firestore, 'verifications'));
-  }, [firestore]);
-
-  const { data: verifications, isLoading } = useCollection<Verification>(verificationsQuery);
-
-  const validVerifications = verifications?.filter(v => v.location?.lat && v.location?.lng) || [];
-
-  // Default map center to India if no locations are available.
-  const center = [20.5937, 78.9629] as [number, number];
-
-  if (isLoading) {
-    return <Skeleton className="h-[600px] w-full" />;
-  }
-    
   return (
-    <MapContainer center={center} zoom={5} style={{ height: '600px', width: '100%' }} className="rounded-lg">
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
-      {validVerifications.map(v => (
+    <>
+      {verifications.map(v => (
         v.location?.lat && v.location?.lng && (
           <Marker key={v.id} position={[v.location.lat, v.location.lng]}>
             <Popup>
@@ -59,6 +46,31 @@ export default function MapView() {
           </Marker>
         )
       ))}
+    </>
+  );
+}
+
+
+export default function MapView() {
+  const firestore = useFirestore();
+
+  const verificationsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collectionGroup(firestore, 'verifications'));
+  }, [firestore]);
+
+  const { data: verifications, isLoading } = useCollection<Verification>(verificationsQuery);
+
+  const validVerifications = verifications?.filter(v => v.location?.lat && v.location?.lng) || [];
+  const center = [20.5937, 78.9629] as [number, number];
+
+  return (
+    <MapContainer center={center} zoom={5} style={{ height: '600px', width: '100%' }} className="rounded-lg">
+      <TileLayer
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+      />
+      {isLoading ? <Skeleton className="absolute inset-0 z-10" /> : <Markers verifications={validVerifications} />}
     </MapContainer>
   );
 }
