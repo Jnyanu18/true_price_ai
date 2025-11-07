@@ -85,7 +85,7 @@ service cloud.firestore {
     match /products/{productId} {
       // Helper function to check if the user is an admin by checking the existence of a admin document
       function isAdmin() {
-        return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+        return request.auth != null && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
       }
 
       // Read rules: Public read access

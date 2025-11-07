@@ -30,20 +30,9 @@ export async function addProduct(prevState: any, formData: FormData): Promise<{ 
     return { success: false, message: 'Invalid product data.' };
   }
 
-  const newProduct = {
-    name,
-    sku,
-    price,
-  };
-
-  try {
-    const db = await getDb();
-    await addDoc(collection(db, 'products'), newProduct);
-    revalidatePath('/admin');
-    return { success: true, message: 'Product added successfully.' };
-  } catch (error: any) {
-    return { success: false, message: error.message };
-  }
+  // The client will perform the write, this action only revalidates.
+  revalidatePath('/admin');
+  return { success: true, message: 'Product submitted for creation.' };
 }
 
 export async function getVerificationById(id: string): Promise<Verification | undefined> {

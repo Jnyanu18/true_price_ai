@@ -1,7 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect, useActionState } from 'react';
-import { useFormStatus } from 'react-dom';
+import { useState, useRef, useEffect, useActionState, useTransition } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -18,17 +17,19 @@ import { Label } from '@/components/ui/label';
 import { Loader2, PlusCircle } from 'lucide-react';
 import { addProduct } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
+import { useFirestore } from '@/firebase';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { collection } from 'firebase/firestore';
 
 const initialState = {
   success: false,
   message: '',
 };
 
-function SubmitButton() {
-    const { pending } = useFormStatus();
+function SubmitButton({ isPending }: { isPending: boolean }) {
     return (
-        <Button type="submit" disabled={pending}>
-            {pending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+        <Button type="submit" disabled={isPending}>
+            {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Save Product
         </Button>
     )
@@ -39,6 +40,8 @@ export function AddProductDialog() {
   const [state, formAction] = useActionState(addProduct, initialState);
   const formRef = useRef<HTMLFormElement>(null);
   const { toast } = useToast();
+  const firestore = useFirestore();
+  const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
     if (state.message) {
@@ -58,6 +61,30 @@ export function AddProductDialog() {
       }
     }
   }, [state, toast]);
+  
+  const handleFormSubmit = (formData: FormData) => {
+    const name = formData.get('name') as string;
+    const sku = formData.get('sku') as string;
+    const price = parseFloat(formData.get('price') as string);
+
+    if (!name || !sku || isNaN(price) || !firestore) {
+        toast({
+            variant: "destructive",
+            title: "Error",
+            description: "Invalid product data.",
+        });
+        return;
+    }
+    
+    const newProduct = { name, sku, price };
+    const productsRef = collection(firestore, 'products');
+
+    addDocumentNonBlocking(productsRef, newProduct);
+
+    startTransition(() => {
+        formAction(formData);
+    });
+  }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -74,7 +101,7 @@ export function AddProductDialog() {
             Enter the details for the new product. Click save when you're done.
           </DialogDescription>
         </DialogHeader>
-        <form ref={formRef} action={formAction}>
+        <form ref={formRef} action={handleFormSubmit}>
           <div className="grid gap-4 py-4">
             <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="name" className="text-right">
@@ -99,7 +126,7 @@ export function AddProductDialog() {
             <DialogClose asChild>
                 <Button type="button" variant="secondary">Cancel</Button>
             </DialogClose>
-            <SubmitButton />
+            <SubmitButton isPending={isPending}/>
           </DialogFooter>
         </form>
       </DialogContent>
