@@ -136,31 +136,65 @@ export async function uploadAndVerify(
 
 export async function submitManualVerification(prevState: any, formData: FormData): Promise<{ success: boolean; message: string }> {
   const verificationId = formData.get('verificationId') as string;
-  const productId = formData.get('productId') as string;
   const price = parseFloat(formData.get('price') as string);
   const userId = formData.get('userId') as string;
-  
-  if(!verificationId || !productId || isNaN(price) || !userId) {
+  const isManualEntry = formData.get('isManualEntry') === 'true';
+
+  if(!verificationId || isNaN(price) || !userId) {
     return { success: false, message: 'Invalid data submitted.' };
   }
 
   try {
     const db = await getDb();
-    const products = await getProducts();
-    const product = products.find(p => p.id === productId);
+    let productId: string;
+    let productName: string;
 
-    if(!product) {
-        return { success: false, message: 'Product not found.' };
+    if (isManualEntry) {
+      const newProductName = formData.get('newProductName') as string;
+      const newProductSku = formData.get('newProductSku') as string;
+      if (!newProductName || !newProductSku) {
+        return { success: false, message: 'New product name and SKU are required for manual entry.' };
+      }
+      const newProduct = {
+        name: newProductName,
+        sku: newProductSku,
+        price: price,
+      };
+      const productsRef = collection(db, 'products');
+      const newProductRef = await addDoc(productsRef, newProduct);
+      productId = newProductRef.id;
+      productName = newProductName;
+      revalidatePath('/admin');
+    } else {
+      const existingProductId = formData.get('productId') as string;
+      if (!existingProductId) {
+        return { success: false, message: 'Please select a product.' };
+      }
+      const productDoc = await getDoc(doc(db, 'products', existingProductId));
+      if (!productDoc.exists()) {
+        return { success: false, message: 'Selected product not found.' };
+      }
+      const productData = productDoc.data();
+      productId = productDoc.id;
+      productName = productData.name;
     }
-
+    
     const verificationRef = doc(db, 'users', userId, 'verifications', verificationId);
 
     await updateDoc(verificationRef, {
         status: 'FULLY_VERIFIED',
+        matchedProductId: productId,
+        matchedProduct: { // Denormalize for easier display, matches Verification type
+          id: productId,
+          name: productName,
+          price: price,
+          // We don't have SKU here if it's an existing product without fetching all products, which is inefficient.
+          // This is a trade-off. For now, we'll leave it out.
+        },
         manualVerification: {
             verifiedAt: new Date().toISOString(),
-            productId: product.id,
-            productName: product.name // Denormalizing for easier display
+            productId: productId,
+            productName: productName, // Denormalizing for easier display
         }
     });
 
@@ -168,6 +202,7 @@ export async function submitManualVerification(prevState: any, formData: FormDat
     revalidatePath('/dashboard');
     return { success: true, message: 'Manual verification submitted successfully.' };
   } catch(error: any) {
-      return { success: false, message: error.message };
+      console.error("Error in submitManualVerification:", error);
+      return { success: false, message: `An unexpected error occurred: ${error.message}` };
   }
 }

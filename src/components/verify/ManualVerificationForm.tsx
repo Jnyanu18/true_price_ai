@@ -19,6 +19,7 @@ import type { Product, Verification } from '@/lib/types';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { CheckCircle } from 'lucide-react';
 import { useUser } from '@/firebase';
+import { Switch } from '../ui/switch';
 
 const initialState = {
   success: false,
@@ -46,6 +47,7 @@ export function ManualVerificationForm({
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
   const { user } = useUser();
+  const [isManualEntry, setIsManualEntry] = useState(false);
 
   useEffect(() => {
     if (state.message) {
@@ -56,6 +58,7 @@ export function ManualVerificationForm({
       });
       if (state.success) {
         formRef.current?.reset();
+        setIsManualEntry(false);
       }
     }
   }, [state, toast]);
@@ -77,22 +80,42 @@ export function ManualVerificationForm({
     <form ref={formRef} action={formAction} className="space-y-6">
       <input type="hidden" name="verificationId" value={verification.id} />
       <input type="hidden" name="userId" value={user?.uid || ''} />
+      <input type="hidden" name="isManualEntry" value={String(isManualEntry)} />
       
-      <div className="space-y-2">
-        <Label htmlFor="product">Correct Product</Label>
-        <Select name="productId" required>
-          <SelectTrigger>
-            <SelectValue placeholder="Select a product" />
-          </SelectTrigger>
-          <SelectContent>
-            {products.map((product) => (
-              <SelectItem key={product.id} value={product.id}>
-                {product.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      <div className="flex items-center space-x-2">
+        <Switch id="manual-entry-switch" checked={isManualEntry} onCheckedChange={setIsManualEntry} />
+        <Label htmlFor="manual-entry-switch">Add New Product Manually</Label>
       </div>
+
+      {isManualEntry ? (
+        <>
+          <div className="space-y-2">
+            <Label htmlFor="newProductName">New Product Name</Label>
+            <Input id="newProductName" name="newProductName" placeholder="Enter product name" required={isManualEntry} />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="newProductSku">New Product SKU</Label>
+            <Input id="newProductSku" name="newProductSku" placeholder="Enter SKU" required={isManualEntry} />
+          </div>
+        </>
+      ) : (
+        <div className="space-y-2">
+          <Label htmlFor="product">Correct Product</Label>
+          <Select name="productId" required={!isManualEntry}>
+            <SelectTrigger>
+              <SelectValue placeholder="Select a product" />
+            </SelectTrigger>
+            <SelectContent>
+              {products.map((product) => (
+                <SelectItem key={product.id} value={product.id}>
+                  {product.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
+
 
       <div className="space-y-2">
         <Label htmlFor="price">Correct Price (₹)</Label>
