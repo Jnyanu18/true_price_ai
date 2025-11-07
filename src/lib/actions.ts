@@ -84,6 +84,11 @@ export async function uploadAndVerify(
   await delay(2000); // Simulate OCR
 
   const products = await getProducts();
+
+  if (products.length === 0) {
+    return { status: 'error', message: 'No products found in the database to verify against. Please add products in the admin panel.' };
+  }
+
   const randomProduct = products[Math.floor(Math.random() * products.length)];
   const priceMatch = Math.random() > 0.3;
   const extractedPrice = priceMatch ? randomProduct.price * (1 + (Math.random() - 0.5) * 0.04) : randomProduct.price * 1.2;
