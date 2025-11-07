@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import type { Product, Verification } from './types';
+import type { Product, Verification, VerificationStatus } from './types';
 import { getFirestore, collection, getDocs, addDoc, doc, getDoc, updateDoc } from 'firebase/firestore';
 import { initializeServerFirebase } from '@/firebase/server';
 
@@ -56,7 +56,7 @@ export async function uploadAndVerify(
   prevState: any,
   formData: FormData
 ): Promise<{
-  status: 'success' | 'error';
+  status: 'success' | 'error' | 'idle';
   message: string;
   verification?: Verification;
 }> {
@@ -142,92 +142,115 @@ export async function submitManualVerification(
   const verificationId = formData.get('verificationId') as string | undefined;
   const userId = formData.get('userId') as string;
   const isNewProduct = formData.get('isNewProduct') === 'true';
+  const isManualPriceCheck = formData.get('isManualPriceCheck') === 'true';
   const price = parseFloat(formData.get('price') as string);
+  const productIdFromForm = formData.get('productId') as string;
   
-  if (!userId || isNaN(price)) {
-    return { success: false, message: 'Invalid data. User and price are required.' };
+  if (!userId || (isNaN(price) && !isManualPriceCheck) || (isManualPriceCheck && (isNaN(price) || !productIdFromForm))) {
+    return { success: false, message: 'Invalid data submitted. Please check your inputs.' };
   }
 
   let result: { success: boolean; message: string, redirectUrl?: string | null } = { success: false, message: 'An unknown error occurred' };
 
   try {
     const db = await getDb();
-    let productId: string;
-    let productName: string;
-
-    if (isNewProduct) {
-      productName = formData.get('newProductName') as string;
-      const newProductSku = formData.get('newProductSku') as string;
-      if (!productName || !newProductSku) {
-        return { success: false, message: 'New product name and SKU are required.' };
-      }
-      const newProductRef = await addDoc(collection(db, 'products'), {
-        name: productName,
-        sku: newProductSku,
-        price: price,
-      });
-      productId = newProductRef.id;
-      revalidatePath('/admin');
-    } else {
-      productId = formData.get('productId') as string;
-      if (!productId) {
-        return { success: false, message: 'Please select a product.' };
-      }
-      const productDoc = await getDoc(doc(db, 'products', productId));
+    
+    if (isManualPriceCheck) {
+      // Logic for "Manual Price Check" flow
+      const productDoc = await getDoc(doc(db, 'products', productIdFromForm));
       if (!productDoc.exists()) {
         return { success: false, message: 'Selected product not found.' };
       }
-      productName = productDoc.data().name;
-    }
+      const product = { id: productDoc.id, ...productDoc.data() } as Product;
+      const priceDifference = product.price - price;
+      const status: VerificationStatus = Math.abs(priceDifference) < 0.01 ? 'FULLY_VERIFIED' : 'MISMATCH';
 
-    // This object contains the details of the manual verification
-    const manualVerificationPayload = {
-      verifiedAt: new Date().toISOString(),
-      productId: productId,
-      productName: productName,
-    };
-    
-    if (verificationId) {
-       // This is for updating an EXISTING verification record (from the /verify/[id] page)
+      const verificationsRef = collection(db, 'users', userId, 'verifications');
+      await addDoc(verificationsRef, {
+            userId: userId,
+            imageUrl: 'https://placehold.co/600x400/EEE/31343C?text=Manual+Check',
+            imageHint: 'manual check',
+            uploadedAt: new Date().toISOString(),
+            status: status,
+            ocrResult: { // Using ocrResult to store the manually entered price
+                extractedName: product.name,
+                extractedPrice: price,
+            },
+            matchedProductId: product.id,
+            matchedProduct: product,
+            comparison: { nameMatch: true, priceMatch: status === 'FULLY_VERIFIED', priceDifference: priceDifference },
+            manualVerification: { // Using this to signify it was a manual check
+                verifiedAt: new Date().toISOString(),
+                productId: product.id,
+                productName: product.name,
+            },
+        });
+        revalidatePath('/dashboard');
+        return { success: true, message: 'Manual price check completed successfully.', redirectUrl: '/dashboard' };
+
+    } else if (verificationId) {
+      // This is for updating an EXISTING verification record (from the /verify/[id] page)
+      let productId: string;
+      let productName: string;
+      let productPrice: number;
+
+      if (isNewProduct) {
+        productName = formData.get('newProductName') as string;
+        const newProductSku = formData.get('newProductSku') as string;
+        if (!productName || !newProductSku) {
+          return { success: false, message: 'New product name and SKU are required.' };
+        }
+        const newProductRef = await addDoc(collection(db, 'products'), {
+          name: productName,
+          sku: newProductSku,
+          price: price,
+        });
+        productId = newProductRef.id;
+        productPrice = price;
+        revalidatePath('/admin');
+      } else {
+        productId = productIdFromForm;
+        if (!productId) {
+          return { success: false, message: 'Please select a product.' };
+        }
+        const productDoc = await getDoc(doc(db, 'products', productId));
+        if (!productDoc.exists()) {
+          return { success: false, message: 'Selected product not found.' };
+        }
+        const productData = productDoc.data();
+        productName = productData.name;
+        productPrice = productData.price;
+      }
+
+      const manualVerificationPayload = {
+        verifiedAt: new Date().toISOString(),
+        productId: productId,
+        productName: productName,
+      };
+      
       const verificationRef = doc(db, 'users', userId, 'verifications', verificationId);
       await updateDoc(verificationRef, {
         status: 'FULLY_VERIFIED',
         matchedProductId: productId,
-        'ocrResult.extractedPrice': price, // Also update the price based on manual entry
+        'ocrResult.extractedPrice': price,
         'ocrResult.extractedName': productName,
-        matchedProduct: { id: productId, name: productName, price },
+        matchedProduct: { id: productId, name: productName, price: productPrice },
         manualVerification: manualVerificationPayload
       });
       revalidatePath(`/verify/${verificationId}`);
-      result = { success: true, message: 'Verification updated successfully.' };
+      revalidatePath('/dashboard');
+      result = { success: true, message: 'Verification updated successfully.', redirectUrl: '/dashboard' };
+    
     } else {
-      // This is for creating a NEW verification record from scratch (from the /verify/manual page)
-       const verificationsRef = collection(db, 'users', userId, 'verifications');
-       await addDoc(verificationsRef, {
-            userId: userId,
-            imageUrl: 'https://placehold.co/600x400/EEE/31343C?text=Manual+Entry',
-            imageHint: 'manual entry',
-            uploadedAt: new Date().toISOString(),
-            status: 'FULLY_VERIFIED',
-            ocrResult: {
-                extractedName: productName,
-                extractedPrice: price,
-            },
-            matchedProductId: productId,
-            matchedProduct: { id: productId, name: productName, price },
-            comparison: { nameMatch: true, priceMatch: true, priceDifference: 0 },
-            manualVerification: manualVerificationPayload,
-        });
-        result = { success: true, message: 'Manual verification created successfully.', redirectUrl: '/dashboard' };
+       return { success: false, message: 'Invalid operation. Could not determine the action to perform.' };
     }
-
-    revalidatePath('/dashboard');
+    
   } catch (error: any) {
     console.error("Error in submitManualVerification:", error);
     return { success: false, message: `An unexpected error occurred: ${error.message}` };
   }
 
-  // Redirect only if creating a new manual entry
+  // Redirect only if a redirectUrl is part of the successful result
   if (result.success && result.redirectUrl) {
     redirect(result.redirectUrl);
   }

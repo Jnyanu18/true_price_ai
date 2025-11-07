@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useRef, useEffect, useActionState } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { uploadAndVerify } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
@@ -51,7 +52,7 @@ function SubmitButton({
       <Link href="/verify/manual" passHref>
         <Button type="button" variant="secondary">
           <Edit className="mr-2 h-4 w-4" />
-          Manual Entry
+          Manual Price Check
         </Button>
       </Link>
     </div>
@@ -63,14 +64,26 @@ export function UploadForm() {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
-  const { pending } = useFormStatus();
   const { user } = useUser();
+  const [isPending, setIsPending] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  const handleFormAction = (payload: FormData) => {
+    setIsPending(true);
+    formAction(payload);
+  }
+
+  useEffect(() => {
+    if (formState.status !== 'idle') {
+      setIsPending(false);
+    }
+  }, [formState.status]);
+
 
   useEffect(() => {
     let timer: NodeJS.Timeout;
-    if (pending) {
+    if (isPending) {
       setProgress(0);
       // Simulate progress
       timer = setInterval(() => {
@@ -87,7 +100,7 @@ export function UploadForm() {
         setTimeout(() => setProgress(0), 1000);
     }
     return () => clearInterval(timer);
-  }, [pending]);
+  }, [isPending]);
 
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -125,7 +138,7 @@ export function UploadForm() {
   return (
     <div className="grid md:grid-cols-2 gap-8">
       <div>
-        <form action={formAction}>
+        <form action={handleFormAction}>
           <input type="hidden" name="userId" value={user?.uid || ''} />
           <div className="grid w-full items-center gap-4">
             <div className="flex flex-col space-y-2">
@@ -176,7 +189,7 @@ export function UploadForm() {
             </div>
             
             <div className="h-10">
-              {pending && (
+              {isPending && (
                  <div className="space-y-2">
                     <div className="w-full bg-secondary rounded-full h-2.5">
                         <div className="bg-primary h-2.5 rounded-full" style={{ width: `${progress}%`, transition: 'width 0.5s ease-in-out' }}></div>

@@ -15,10 +15,9 @@ export default async function ManualEntryPage() {
     <div className="flex justify-center items-start pt-8">
       <Card className="w-full max-w-2xl">
         <CardHeader>
-          <CardTitle>Manual Product Entry</CardTitle>
+          <CardTitle>Manual Price Check</CardTitle>
           <CardDescription>
-            Use this form to manually add a new product and create a verification
-            record if OCR fails or is not applicable.
+            Select a product from the database and enter the price you see in the store to perform a quick verification.
           </CardDescription>
         </CardHeader>
         <CardContent>
