@@ -1,3 +1,5 @@
+'use client';
+
 import {
   Table,
   TableBody,
@@ -7,13 +9,15 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { mockVerifications } from '@/lib/data';
 import type { Verification, VerificationStatus } from '@/lib/types';
 import { format } from 'date-fns';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Button } from '../ui/button';
 import { ArrowRight } from 'lucide-react';
+import { useCollection, useUser, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, query, orderBy, where } from 'firebase/firestore';
+import { Skeleton } from '../ui/skeleton';
 
 function getStatusVariant(status: VerificationStatus): 'default' | 'secondary' | 'destructive' | 'outline' {
   switch (status) {
@@ -43,8 +47,20 @@ function StatusBadge({ status }: { status: VerificationStatus }) {
 }
 
 
-export async function VerificationHistory() {
-  const verifications: Verification[] = mockVerifications;
+export function VerificationHistory() {
+  const { user } = useUser();
+  const firestore = useFirestore();
+
+  const verificationsQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(collection(firestore, 'users', user.uid, 'verifications'), orderBy('uploadedAt', 'desc'));
+  }, [firestore, user]);
+
+  const { data: verifications, isLoading } = useCollection<Verification>(verificationsQuery);
+
+  if (isLoading) {
+      return <Skeleton className="h-96 w-full" />;
+  }
 
   return (
     <div className="rounded-lg border">
@@ -60,7 +76,7 @@ export async function VerificationHistory() {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {verifications.map((verification) => (
+          {verifications?.map((verification) => (
             <TableRow key={verification.id}>
               <TableCell>
                 <Image

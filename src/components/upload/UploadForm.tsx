@@ -10,6 +10,7 @@ import Image from 'next/image';
 import { UploadCloud, X, Loader2 } from 'lucide-react';
 import { VerificationResult } from './VerificationResult';
 import type { Verification } from '@/lib/types';
+import { useUser } from '@/firebase';
 
 const initialState = {
   status: 'idle',
@@ -56,6 +57,7 @@ export function UploadForm() {
   const [preview, setPreview] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
   const { pending } = useFormStatus();
+  const { user } = useUser();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -111,6 +113,7 @@ export function UploadForm() {
     <div className="grid md:grid-cols-2 gap-8">
       <div>
         <form action={formAction}>
+          <input type="hidden" name="userId" value={user?.uid || ''} />
           <div className="grid w-full items-center gap-4">
             <div className="flex flex-col space-y-2">
               <Label htmlFor="file-upload">Receipt Image</Label>

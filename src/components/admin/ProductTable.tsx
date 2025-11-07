@@ -1,3 +1,5 @@
+'use client'
+
 import {
   Table,
   TableBody,
@@ -15,10 +17,37 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
-import { getProducts } from '@/lib/actions';
+import type { Product } from '@/lib/types';
+import { Skeleton } from '../ui/skeleton';
 
-export async function ProductTable() {
-  const products = await getProducts();
+export function ProductTable({ products, isLoading }: { products: Product[], isLoading: boolean }) {
+
+  if (isLoading) {
+    return (
+        <div className="rounded-lg border">
+            <Table>
+                <TableHeader>
+                <TableRow>
+                    <TableHead>Product Name</TableHead>
+                    <TableHead className="w-[200px]">SKU</TableHead>
+                    <TableHead className="w-[150px] text-right">Price</TableHead>
+                    <TableHead className="w-[100px] text-right">Actions</TableHead>
+                </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {[...Array(5)].map((_, i) => (
+                        <TableRow key={i}>
+                            <TableCell><Skeleton className="h-5 w-3/4" /></TableCell>
+                            <TableCell><Skeleton className="h-5 w-1/2" /></TableCell>
+                            <TableCell><Skeleton className="h-5 w-1/4 ml-auto" /></TableCell>
+                            <TableCell><Skeleton className="h-8 w-8 ml-auto" /></TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
+        </div>
+    )
+  }
 
   return (
     <div className="rounded-lg border">

@@ -1,3 +1,4 @@
+'use client'
 import {
   Card,
   CardContent,
@@ -9,10 +10,20 @@ import { ProductTable } from '@/components/admin/ProductTable';
 import { Suspense } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AddProductDialog } from '@/components/admin/AddProductDialog';
-import { getProducts } from '@/lib/actions';
+import { useCollection } from '@/firebase';
+import { collection, query, orderBy } from 'firebase/firestore';
+import { useFirestore, useMemoFirebase } from '@/firebase/provider';
 
-export default async function AdminPage() {
-  const products = await getProducts();
+
+export default function AdminPage() {
+  const firestore = useFirestore();
+  
+  const productsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'products'), orderBy('name'));
+  }, [firestore]);
+
+  const { data: products, isLoading } = useCollection(productsQuery);
 
   return (
     <Card>
@@ -20,14 +31,14 @@ export default async function AdminPage() {
         <div>
           <CardTitle>Product Management</CardTitle>
           <CardDescription>
-            Add, edit, or remove products from the database. Currently showing {products.length} products.
+            Add, edit, or remove products from the database. Currently showing {products?.length || 0} products.
           </CardDescription>
         </div>
         <AddProductDialog />
       </CardHeader>
       <CardContent>
         <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-          <ProductTable />
+          <ProductTable products={products || []} isLoading={isLoading} />
         </Suspense>
       </CardContent>
     </Card>

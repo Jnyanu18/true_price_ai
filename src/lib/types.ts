@@ -22,7 +22,8 @@ export type Verification = {
     extractedName: string | null;
     extractedPrice: number | null;
   };
-  matchedProduct: Product | null;
+  matchedProductId: string | null;
+  matchedProduct?: Product | null; // This can be populated after fetching
   comparison: {
     nameMatch: boolean;
     priceMatch: boolean;
@@ -30,6 +31,7 @@ export type Verification = {
   };
   manualVerification?: {
     verifiedAt: string;
-    product: Product;
+    productId: string;
+    productName: string;
   };
 };

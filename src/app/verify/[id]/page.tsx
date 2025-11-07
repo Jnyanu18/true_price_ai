@@ -1,5 +1,6 @@
-import { getVerificationById, getProducts } from '@/lib/actions';
-import { notFound } from 'next/navigation';
+'use client';
+
+import { notFound, useParams } from 'next/navigation';
 import {
   Card,
   CardContent,
@@ -9,10 +10,64 @@ import {
 } from '@/components/ui/card';
 import { ManualVerificationForm } from '@/components/verify/ManualVerificationForm';
 import Image from 'next/image';
+import { useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
+import { doc, collection } from 'firebase/firestore';
+import type { Product } from '@/lib/types';
+import { Skeleton } from '@/components/ui/skeleton';
+import { getProducts } from '@/lib/actions';
+import { useEffect, useState } from 'react';
 
-export default async function VerifyPage({ params }: { params: { id: string } }) {
-  const verification = await getVerificationById(params.id);
-  const products = await getProducts();
+export default function VerifyPage() {
+  const params = useParams();
+  const id = params.id as string;
+  const { user } = useUser();
+  const firestore = useFirestore();
+  const [products, setProducts] = useState<Product[]>([]);
+
+  const verificationRef = useMemoFirebase(() => {
+    if (!firestore || !user || !id) return null;
+    return doc(firestore, 'users', user.uid, 'verifications', id);
+  }, [firestore, user, id]);
+
+  const { data: verification, isLoading: isVerificationLoading } = useDoc(verificationRef);
+  
+  useEffect(() => {
+    async function fetchProducts() {
+        const prods = await getProducts();
+        setProducts(prods);
+    }
+    fetchProducts();
+  }, []);
+
+  if (isVerificationLoading) {
+    return (
+      <div className="grid md:grid-cols-2 gap-8">
+        <Card>
+          <CardHeader>
+            <Skeleton className="h-8 w-3/4" />
+            <Skeleton className="h-4 w-1/2" />
+          </CardHeader>
+          <CardContent className="grid gap-6">
+            <Skeleton className="aspect-video w-full" />
+            <div className="grid grid-cols-2 gap-4">
+              {[...Array(6)].map((_, i) => (
+                <Skeleton key={i} className="h-5" />
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <Skeleton className="h-8 w-3/4" />
+            <Skeleton className="h-4 w-1/2" />
+          </CardHeader>
+          <CardContent>
+            <Skeleton className="h-40 w-full" />
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   if (!verification) {
     notFound();

@@ -18,6 +18,7 @@ import { useToast } from '@/hooks/use-toast';
 import type { Product, Verification } from '@/lib/types';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { CheckCircle } from 'lucide-react';
+import { useUser } from '@/firebase';
 
 const initialState = {
   success: false,
@@ -44,6 +45,7 @@ export function ManualVerificationForm({
   const [state, formAction] = useFormState(submitManualVerification, initialState);
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
+  const { user } = useUser();
 
   useEffect(() => {
     if (state.message) {
@@ -65,7 +67,7 @@ export function ManualVerificationForm({
             <AlertTitle>Already Verified</AlertTitle>
             <AlertDescription>
                 This item was manually verified on {new Date(verification.manualVerification.verifiedAt).toLocaleDateString()}.
-                Product: {verification.manualVerification.product.name}.
+                Product: {verification.manualVerification.productName}.
             </AlertDescription>
         </Alert>
     )
@@ -74,6 +76,7 @@ export function ManualVerificationForm({
   return (
     <form ref={formRef} action={formAction} className="space-y-6">
       <input type="hidden" name="verificationId" value={verification.id} />
+      <input type="hidden" name="userId" value={user?.uid || ''} />
       
       <div className="space-y-2">
         <Label htmlFor="product">Correct Product</Label>
