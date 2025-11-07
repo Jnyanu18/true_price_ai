@@ -1,0 +1,79 @@
+'use client';
+
+import {
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+  SidebarContent,
+  SidebarFooter,
+} from '@/components/ui/sidebar';
+import { usePathname } from 'next/navigation';
+import Link from 'next/link';
+import {
+  LayoutDashboard,
+  Upload,
+  ShieldCheck,
+  Package,
+  Settings,
+  HelpCircle,
+} from 'lucide-react';
+
+const menuItems = [
+  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/upload', label: 'Upload &amp; Verify', icon: Upload },
+  { href: '/admin', label: 'Admin', icon: ShieldCheck },
+];
+
+export function SidebarNav() {
+  const pathname = usePathname();
+
+  return (
+    <>
+      <SidebarHeader>
+        <div className="flex items-center gap-2">
+          <Package className="size-8 text-primary" />
+          <h2 className="text-lg font-semibold text-sidebar-foreground font-headline group-data-[collapsible=icon]:hidden">
+            TruePrice AI
+          </h2>
+        </div>
+      </SidebarHeader>
+      <SidebarContent>
+        <SidebarMenu>
+          {menuItems.map((item) => (
+            <SidebarMenuItem key={item.href}>
+              <Link href={item.href} legacyBehavior passHref>
+                <SidebarMenuButton
+                  asChild
+                  isActive={pathname.startsWith(item.href)}
+                  tooltip={item.label}
+                >
+                  <a>
+                    <item.icon />
+                    <span>{item.label}</span>
+                  </a>
+                </SidebarMenuButton>
+              </Link>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+      </SidebarContent>
+      <SidebarFooter>
+         <SidebarMenu>
+            <SidebarMenuItem>
+                <SidebarMenuButton tooltip="Settings">
+                    <Settings />
+                    <span>Settings</span>
+                </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+                <SidebarMenuButton tooltip="Help">
+                    <HelpCircle />
+                    <span>Help</span>
+                </SidebarMenuButton>
+            </SidebarMenuItem>
+         </SidebarMenu>
+      </SidebarFooter>
+    </>
+  );
+}

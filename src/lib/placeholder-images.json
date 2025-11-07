@@ -1,3 +1,34 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "receipt-1",
+      "description": "A grocery store receipt showing various items and prices.",
+      "imageUrl": "https://images.unsplash.com/photo-1634733988138-bf2c3a2a13fa?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxyZWNlaXB0JTIwcGFwZXJ8ZW58MHx8fHwxNzYyNDg4NDQ2fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "receipt paper"
+    },
+    {
+      "id": "receipt-2",
+      "description": "A close-up of a price tag on a retail item.",
+      "imageUrl": "https://images.unsplash.com/photo-1571907483091-fbe746bee132?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxwcmljZSUyMHRhZ3xlbnwwfHx8fDE3NjI1MjM2MjN8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "price tag"
+    },
+    {
+      "id": "receipt-3",
+      "description": "A restaurant bill with a list of ordered food and drinks.",
+      "imageUrl": "https://images.unsplash.com/photo-1722876791077-9009652d9aa2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxyZXN0YXVyYW50JTIwYmlsbHxlbnwwfHx8fDE3NjI1Mjc3ODd8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "restaurant bill"
+    },
+    {
+      "id": "receipt-4",
+      "description": "A price label for electronics on a store shelf.",
+      "imageUrl": "https://images.unsplash.com/photo-1744911491113-dd50a819472a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxsYWJlbCUyMHNoZWxmfGVufDB8fHx8MTc2MjUyNzc4N3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "label shelf"
+    },
+    {
+      "id": "receipt-5",
+      "description": "A long shopping receipt for a department store.",
+      "imageUrl": "https://images.unsplash.com/photo-1726137569772-791c3b20b4cf?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxzaG9wcGluZyUyMHJlY2VpcHR8ZW58MHx8fHwxNzYyNTI3Nzg3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "shopping receipt"
+    }
+  ]
 }
