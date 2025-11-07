@@ -25,6 +25,11 @@ const menuItems = [
   { href: '/admin', label: 'Admin', icon: ShieldCheck },
 ];
 
+const secondaryMenuItems = [
+    { href: '/settings', label: 'Settings', icon: Settings },
+    { href: '/help', label: 'Help', icon: HelpCircle },
+]
+
 export function SidebarNav() {
   const pathname = usePathname();
 
@@ -58,18 +63,20 @@ export function SidebarNav() {
       </SidebarContent>
       <SidebarFooter>
          <SidebarMenu>
-            <SidebarMenuItem>
-                <SidebarMenuButton tooltip="Settings">
-                    <Settings />
-                    <span>Settings</span>
-                </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-                <SidebarMenuButton tooltip="Help">
-                    <HelpCircle />
-                    <span>Help</span>
-                </SidebarMenuButton>
-            </SidebarMenuItem>
+            {secondaryMenuItems.map((item) => (
+                <SidebarMenuItem key={item.href}>
+                    <SidebarMenuButton
+                        asChild
+                        isActive={pathname.startsWith(item.href)}
+                        tooltip={item.label}
+                    >
+                        <Link href={item.href}>
+                            <item.icon />
+                            <span>{item.label}</span>
+                        </Link>
+                    </SidebarMenuButton>
+                </SidebarMenuItem>
+            ))}
          </SidebarMenu>
       </SidebarFooter>
     </>
