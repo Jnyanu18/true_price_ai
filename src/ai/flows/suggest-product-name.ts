@@ -31,20 +31,9 @@ const prompt = ai.definePrompt({
   output: {schema: SuggestProductNameOutputSchema},
   prompt: `You are an expert product name suggestion agent.
 
-  Given the following product description, suggest a product name.
+  Given the following product description, suggest a concise and clear product name.
 
-  Description: {{{description}}}`, config: {
-    safetySettings: [
-      {
-        category: 'HARM_CATEGORY_DANGEROUS_CONTENT',
-        threshold: 'BLOCK_ONLY_HIGH',
-      },
-      {
-        category: 'HARM_CATEGORY_HATE_SPEECH',
-        threshold: 'BLOCK_ONLY_HIGH',
-      },
-    ],
-  },
+  Description: {{{description}}}`,
 });
 
 const suggestProductNameFlow = ai.defineFlow(

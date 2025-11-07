@@ -6,6 +6,7 @@ import type { Product, Verification, VerificationStatus } from './types';
 import { getFirestore, collection, getDocs, addDoc, doc, getDoc, updateDoc } from 'firebase/firestore';
 import { initializeServerFirebase } from '@/firebase/server';
 import { PlaceHolderImages } from './placeholder-images';
+import { suggestProductName as suggestProductNameFlow, type SuggestProductNameInput, type SuggestProductNameOutput } from '@/ai/flows/suggest-product-name';
 
 // Utility to simulate network delay
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
@@ -23,12 +24,8 @@ export async function getProducts(): Promise<Product[]> {
   return productList;
 }
 
-export async function addProduct(prevState: any, formData: FormData): Promise<{ success: boolean; message: string }> {
-  const name = formData.get('name') as string;
-  const sku = formData.get('sku') as string;
-  const price = parseFloat(formData.get('price') as string);
-
-  if (!name || !sku || isNaN(price)) {
+export async function addProduct(product: Omit<Product, 'id'>): Promise<{ success: boolean; message: string }> {
+  if (!product.name || !product.sku || isNaN(product.price)) {
     return { success: false, message: 'Invalid product data.' };
   }
 
@@ -260,4 +257,9 @@ export async function submitManualVerification(
   }
   
   return result;
+}
+
+
+export async function suggestProductName(input: SuggestProductNameInput): Promise<SuggestProductNameOutput> {
+  return await suggestProductNameFlow(input);
 }
