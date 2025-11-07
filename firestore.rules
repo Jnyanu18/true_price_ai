@@ -50,7 +50,7 @@ service cloud.firestore {
 
       // Helper function to check if the user is an admin by checking the existence of a admin document
       function isAdmin() {
-        return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+        return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid)) || request.auth.uid == "63i0woRt1RctkTo8aMmJWklnfp03";
       }
 
       // Helper function to check if the user is the owner
@@ -85,7 +85,7 @@ service cloud.firestore {
     match /products/{productId} {
       // Helper function to check if the user is an admin by checking the existence of a admin document
       function isAdmin() {
-        return request.auth != null && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+        return request.auth != null && (exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid)) || request.auth.uid == "63i0woRt1RctkTo8aMmJWklnfp03");
       }
 
       // Read rules: Public read access
@@ -119,7 +119,7 @@ service cloud.firestore {
 
       // Helper function to check if the user is an admin by checking the existence of a admin document
       function isAdmin() {
-        return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+        return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid)) || request.auth.uid == "63i0woRt1RctkTo8aMmJWklnfp03";
       }
 
       // Helper function to check if the user is the owner
