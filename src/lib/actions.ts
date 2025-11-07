@@ -185,8 +185,6 @@ export async function submitManualVerification(prevState: any, formData: FormDat
       productName = productData.name;
     }
     
-    // If verificationId is present, we update an existing record.
-    // Otherwise (for pure manual entry), we create a new one.
     if (verificationId) {
         const verificationRef = doc(db, 'users', userId, 'verifications', verificationId);
 
@@ -194,7 +192,7 @@ export async function submitManualVerification(prevState: any, formData: FormDat
             status: 'FULLY_VERIFIED',
             matchedProductId: productId,
             'ocrResult.extractedPrice': price,
-            matchedProduct: { // Denormalize for easier display, matches Verification type
+            matchedProduct: { 
                 id: productId,
                 name: productName,
                 price: price,
@@ -202,7 +200,7 @@ export async function submitManualVerification(prevState: any, formData: FormDat
             manualVerification: {
                 verifiedAt: new Date().toISOString(),
                 productId: productId,
-                productName: productName, // Denormalizing for easier display
+                productName: productName, 
             }
         });
 
@@ -234,15 +232,15 @@ export async function submitManualVerification(prevState: any, formData: FormDat
     }
 
     revalidatePath('/dashboard');
-    if (verificationId) {
-        return { success: true, message: 'Manual verification submitted successfully.' };
-    } else {
-        // After pure manual entry, redirect to dashboard.
-        redirect('/dashboard');
-    }
 
   } catch(error: any) {
       console.error("Error in submitManualVerification:", error);
       return { success: false, message: `An unexpected error occurred: ${error.message}` };
+  }
+  
+  if (verificationId) {
+    return { success: true, message: 'Manual verification submitted successfully.' };
+  } else {
+    redirect('/dashboard');
   }
 }
