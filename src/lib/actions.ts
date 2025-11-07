@@ -1,19 +1,15 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import {
-  mockProducts,
-  mockVerifications,
-} from './data';
 import type { Product, Verification } from './types';
 import { getFirestore, collection, getDocs, addDoc, doc, getDoc, updateDoc } from 'firebase/firestore';
-import { initializeFirebase } from '@/firebase';
+import { initializeServerFirebase } from '@/firebase/server';
 
 // Utility to simulate network delay
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 async function getDb() {
-  const { firestore } = initializeFirebase();
+  const { firestore } = initializeServerFirebase();
   return firestore;
 }
 
