@@ -1,8 +1,8 @@
 'use client'
 
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
-import React, { useMemo } from 'react';
+import React from 'react';
 import type { Verification } from '@/lib/types';
 import L from 'leaflet';
 
@@ -16,22 +16,23 @@ L.Icon.Default.mergeOptions({
     shadowUrl: 'https://unpkg.com/leaflet@1.7.1/dist/images/marker-shadow.png',
 });
 
-
-export default function MapView({ verifications }: { verifications: Verification[] | null }) {
-  const validVerifications = verifications?.filter(v => v.location?.lat && v.location?.lng) || [];
-
-  const center = validVerifications.length 
-    ? [validVerifications[0].location!.lat, validVerifications[0].location!.lng] as [number, number]
-    : [20.5937, 78.9629] as [number, number]; // Default to India if no data
+// A new component to render markers, which can be re-rendered without re-initializing the map.
+function Markers({ verifications }: { verifications: Verification[] }) {
+    const map = useMap();
     
-  const Map = useMemo(() => {
+    React.useEffect(() => {
+        if (verifications.length > 0) {
+            const bounds = L.latLngBounds(verifications.map(v => [v.location!.lat, v.location!.lng]));
+            // Only fly to bounds if it's a valid area, otherwise, it can default to null island
+            if (bounds.isValid()) {
+                map.flyToBounds(bounds, { padding: [50, 50] });
+            }
+        }
+    }, [verifications, map]);
+
     return (
-        <MapContainer center={center} zoom={5} style={{ height: "100%", width: "100%", minHeight: '600px' }} className="rounded-lg">
-          <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
-          {validVerifications.map(v => (
+        <>
+            {verifications.map(v => (
               <Marker key={v.id} position={[v.location!.lat, v.location!.lng]}>
                 <Popup>
                   <div>
@@ -41,10 +42,23 @@ export default function MapView({ verifications }: { verifications: Verification
                   </div>
                 </Popup>
               </Marker>
-          ))}
-        </MapContainer>
-      );
-  }, [validVerifications, center]);
+            ))}
+        </>
+    );
+}
 
-  return <>{Map}</>;
+export default function MapView({ verifications }: { verifications: Verification[] | null }) {
+  const validVerifications = verifications?.filter(v => v.location?.lat && v.location?.lng) || [];
+
+  const center = [20.5937, 78.9629] as [number, number]; // Default to India
+    
+  return (
+    <MapContainer center={center} zoom={5} style={{ height: "100%", width: "100%", minHeight: '600px' }} className="rounded-lg">
+      <TileLayer
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+      />
+      <Markers verifications={validVerifications} />
+    </MapContainer>
+  );
 }
