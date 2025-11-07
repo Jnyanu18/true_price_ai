@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, useActionState } from 'react';
+import { useEffect, useRef, useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { submitManualVerification } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
@@ -17,7 +17,6 @@ import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { Product } from '@/lib/types';
 import { useUser } from '@/firebase';
-import { Switch } from '../ui/switch';
 import { useRouter } from 'next/navigation';
 
 const initialState = {
@@ -45,7 +44,6 @@ export function ManualEntryForm({
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
   const { user } = useUser();
-  const [isManualEntry, setIsManualEntry] = useState(true);
 
   useEffect(() => {
     if (state.message) {
@@ -63,43 +61,20 @@ export function ManualEntryForm({
 
   return (
     <form ref={formRef} action={formAction} className="space-y-6">
-      {/* This form is for creating new entries, so no verificationId */}
+      {/* This form is for creating new entries from scratch */}
       <input type="hidden" name="userId" value={user?.uid || ''} />
-      <input type="hidden" name="isManualEntry" value={String(isManualEntry)} />
+      <input type="hidden" name="isManualEntry" value="true" />
       
-      <div className="flex items-center space-x-2">
-        <Switch id="manual-entry-switch" checked={isManualEntry} onCheckedChange={setIsManualEntry} />
-        <Label htmlFor="manual-entry-switch">{isManualEntry ? "Adding New Product Manually" : "Selecting Existing Product"}</Label>
-      </div>
-
-      {isManualEntry ? (
-        <>
-          <div className="space-y-2">
-            <Label htmlFor="newProductName">New Product Name</Label>
-            <Input id="newProductName" name="newProductName" placeholder="Enter product name" required={isManualEntry} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="newProductSku">New Product SKU</Label>
-            <Input id="newProductSku" name="newProductSku" placeholder="Enter SKU" required={isManualEntry} />
-          </div>
-        </>
-      ) : (
+      <>
         <div className="space-y-2">
-          <Label htmlFor="product">Select Existing Product</Label>
-          <Select name="productId" required={!isManualEntry}>
-            <SelectTrigger>
-              <SelectValue placeholder="Select a product" />
-            </SelectTrigger>
-            <SelectContent>
-              {products.map((product) => (
-                <SelectItem key={product.id} value={product.id}>
-                  {product.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Label htmlFor="newProductName">New Product Name</Label>
+          <Input id="newProductName" name="newProductName" placeholder="Enter product name" required />
         </div>
-      )}
+        <div className="space-y-2">
+          <Label htmlFor="newProductSku">New Product SKU</Label>
+          <Input id="newProductSku" name="newProductSku" placeholder="Enter SKU" required />
+        </div>
+      </>
 
       <div className="space-y-2">
         <Label htmlFor="price">Product Price (₹)</Label>
