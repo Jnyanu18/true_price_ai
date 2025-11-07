@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState, useActionState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { submitManualVerification } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
@@ -20,10 +21,12 @@ import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { CheckCircle } from 'lucide-react';
 import { useUser } from '@/firebase';
 import { Switch } from '../ui/switch';
+import { useRouter } from 'next/navigation';
 
 const initialState = {
   success: false,
   message: '',
+  redirectUrl: null,
 };
 
 function SubmitButton() {
@@ -43,11 +46,12 @@ export function ManualVerificationForm({
   verification: Verification;
   products: Product[];
 }) {
+  const router = useRouter();
   const [state, formAction] = useActionState(submitManualVerification, initialState);
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
   const { user } = useUser();
-  const [isManualEntry, setIsManualEntry] = useState(!verification.matchedProductId);
+  const [isNewProduct, setIsNewProduct] = useState(!verification.matchedProductId);
 
   useEffect(() => {
     if (state.message) {
@@ -56,12 +60,11 @@ export function ManualVerificationForm({
         description: state.message,
         variant: state.success ? 'default' : 'destructive',
       });
-      if (state.success) {
-        formRef.current?.reset();
-        setIsManualEntry(false);
+      if (state.success && state.redirectUrl) {
+        router.push(state.redirectUrl);
       }
     }
-  }, [state, toast]);
+  }, [state, toast, router]);
 
   if (verification.manualVerification) {
     return (
@@ -80,28 +83,28 @@ export function ManualVerificationForm({
     <form ref={formRef} action={formAction} className="space-y-6">
       <input type="hidden" name="verificationId" value={verification.id} />
       <input type="hidden" name="userId" value={user?.uid || ''} />
-      <input type="hidden" name="isManualEntry" value={String(isManualEntry)} />
+      <input type="hidden" name="isNewProduct" value={String(isNewProduct)} />
       
       <div className="flex items-center space-x-2">
-        <Switch id="manual-entry-switch" checked={isManualEntry} onCheckedChange={setIsManualEntry} />
-        <Label htmlFor="manual-entry-switch">Add New Product Manually</Label>
+        <Switch id="new-product-switch" checked={isNewProduct} onCheckedChange={setIsNewProduct} />
+        <Label htmlFor="new-product-switch">Add as a new product</Label>
       </div>
 
-      {isManualEntry ? (
+      {isNewProduct ? (
         <>
           <div className="space-y-2">
             <Label htmlFor="newProductName">New Product Name</Label>
-            <Input id="newProductName" name="newProductName" placeholder="Enter product name" required={isManualEntry} defaultValue={verification.ocrResult.extractedName || ''}/>
+            <Input id="newProductName" name="newProductName" placeholder="Enter product name" required={isNewProduct} defaultValue={verification.ocrResult.extractedName || ''}/>
           </div>
           <div className="space-y-2">
             <Label htmlFor="newProductSku">New Product SKU</Label>
-            <Input id="newProductSku" name="newProductSku" placeholder="Enter SKU" required={isManualEntry} />
+            <Input id="newProductSku" name="newProductSku" placeholder="Enter SKU" required={isNewProduct} />
           </div>
         </>
       ) : (
         <div className="space-y-2">
           <Label htmlFor="product">Correct Product</Label>
-          <Select name="productId" required={!isManualEntry} defaultValue={verification.matchedProductId || undefined}>
+          <Select name="productId" required={!isNewProduct} defaultValue={verification.matchedProductId || undefined}>
             <SelectTrigger>
               <SelectValue placeholder="Select a product" />
             </SelectTrigger>
@@ -115,7 +118,6 @@ export function ManualVerificationForm({
           </Select>
         </div>
       )}
-
 
       <div className="space-y-2">
         <Label htmlFor="price">Correct Price (₹)</Label>
