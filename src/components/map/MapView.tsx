@@ -16,7 +16,8 @@ L.Icon.Default.mergeOptions({
     shadowUrl: 'https://unpkg.com/leaflet@1.7.1/dist/images/marker-shadow.png',
 });
 
-// This component handles the dynamic markers. It can re-render safely.
+// This component handles the dynamic markers. It can re-render safely
+// without re-initializing the map container.
 function Markers({ verifications }: { verifications: Verification[] }) {
     const map = useMap();
     
@@ -53,7 +54,8 @@ function Markers({ verifications }: { verifications: Verification[] }) {
 export default function MapView({ verifications }: { verifications: Verification[] | null }) {
   const validVerifications = verifications?.filter(v => v.location?.lat && v.location?.lng) || [];
 
-  const center = [20.5937, 78.9629] as [number, number]; // Default to India
+  // Default to India if no locations are available
+  const center = [20.5937, 78.9629] as [number, number];
     
   return (
     <MapContainer center={center} zoom={5} style={{ height: "100%", width: "100%", minHeight: '600px' }} className="rounded-lg">
