@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import type { Product, Verification, VerificationStatus } from './types';
 import { getFirestore, collection, getDocs, addDoc, doc, getDoc, updateDoc } from 'firebase/firestore';
 import { initializeServerFirebase } from '@/firebase/server';
+import { PlaceHolderImages } from './placeholder-images';
 
 // Utility to simulate network delay
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
@@ -62,8 +63,9 @@ export async function uploadAndVerify(
 }> {
   const file = formData.get('file') as File;
   const userId = formData.get('userId') as string;
+  const action = formData.get('action') as 'upload' | 'demo';
 
-  if (!file || file.size === 0) {
+  if (action === 'upload' && (!file || file.size === 0)) {
     return { status: 'error', message: 'Please select a file to upload.' };
   }
    if (!userId) {
@@ -94,11 +96,13 @@ export async function uploadAndVerify(
     status = 'MISMATCH';
   }
   
+  const demoImage = PlaceHolderImages[0];
+
   const newVerificationData = {
     userId: userId,
     // In a real app, you'd upload the file to Firebase Storage and get a URL
-    imageUrl: 'https://picsum.photos/seed/1/600/400',
-    imageHint: 'uploaded image',
+    imageUrl: action === 'demo' ? demoImage.imageUrl : 'https://picsum.photos/seed/1/600/400',
+    imageHint: action === 'demo' ? demoImage.imageHint : 'uploaded image',
     uploadedAt: new Date().toISOString(),
     status: status,
     ocrResult: {
@@ -166,7 +170,7 @@ export async function submitManualVerification(
       const status: VerificationStatus = Math.abs(priceDifference) < 0.01 ? 'FULLY_VERIFIED' : 'MISMATCH';
 
       const verificationsRef = collection(db, 'users', userId, 'verifications');
-      await addDoc(verificationsRef, {
+      const newDocRef = await addDoc(verificationsRef, {
             userId: userId,
             imageUrl: 'https://placehold.co/600x400/EEE/31343C?text=Manual+Check',
             imageHint: 'manual check',
@@ -186,7 +190,7 @@ export async function submitManualVerification(
             },
         });
         revalidatePath('/dashboard');
-        return { success: true, message: 'Manual price check completed successfully.', redirectUrl: '/dashboard' };
+        result = { success: true, message: 'Manual price check completed successfully.', redirectUrl: '/dashboard' };
 
     } else if (verificationId) {
       // This is for updating an EXISTING verification record (from the /verify/[id] page)

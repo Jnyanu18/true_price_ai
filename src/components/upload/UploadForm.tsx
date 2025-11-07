@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import Image from 'next/image';
-import { UploadCloud, X, Loader2, Edit } from 'lucide-react';
+import { UploadCloud, X, Loader2, Edit, TestTube2 } from 'lucide-react';
 import { VerificationResult } from './VerificationResult';
 import type { Verification } from '@/lib/types';
 import { useUser } from '@/firebase';
@@ -30,8 +30,8 @@ function SubmitButton({
   const { pending } = useFormStatus();
 
   return (
-    <div className="flex items-center gap-4">
-      <Button type="submit" disabled={!isFileSelected || pending}>
+    <div className="flex items-center gap-4 flex-wrap">
+      <Button type="submit" name="action" value="upload" disabled={!isFileSelected || pending}>
         {pending ? (
           <>
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -50,11 +50,15 @@ function SubmitButton({
         Reset
       </Button>
       <Link href="/verify/manual" passHref>
-        <Button type="button" variant="secondary">
+        <Button type="button" variant="secondary" disabled={pending}>
           <Edit className="mr-2 h-4 w-4" />
           Manual Price Check
         </Button>
       </Link>
+      <Button type="submit" name="action" value="demo" variant="outline" disabled={pending}>
+        <TestTube2 className="mr-2 h-4 w-4" />
+        Use Demo Image
+      </Button>
     </div>
   );
 }
@@ -206,7 +210,7 @@ export function UploadForm() {
 
       <div className="flex items-center justify-center">
         {verificationResult ? (
-          <VerificationResult verification={verificationResult} imagePreview={preview} />
+          <VerificationResult verification={verificationResult} imagePreview={preview || verificationResult.imageUrl} />
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center bg-secondary/50 rounded-lg p-8 text-center border-dashed border-2">
             <h3 className="text-lg font-semibold">Verification Result</h3>
