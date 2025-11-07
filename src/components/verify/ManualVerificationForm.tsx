@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { useFormState, useFormStatus } from 'react-dom';
+import { useEffect, useRef, useState, useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
 import { submitManualVerification } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -42,7 +42,7 @@ export function ManualVerificationForm({
   verification: Verification;
   products: Product[];
 }) {
-  const [state, formAction] = useFormState(submitManualVerification, initialState);
+  const [state, formAction] = useActionState(submitManualVerification, initialState);
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
   const { user } = useUser();

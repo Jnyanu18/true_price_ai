@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
-import { useFormState, useFormStatus } from 'react-dom';
+import { useState, useRef, useEffect, useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
 import { uploadAndVerify } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -52,7 +52,7 @@ function SubmitButton({
 }
 
 export function UploadForm() {
-  const [formState, formAction] = useFormState(uploadAndVerify, initialState);
+  const [formState, formAction] = useActionState(uploadAndVerify, initialState);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
@@ -92,8 +92,11 @@ export function UploadForm() {
         setPreview(reader.result as string);
       };
       reader.readAsDataURL(f);
-      formState.status = 'idle';
-      formState.verification = undefined;
+      // This is not ideal, we should probably have a separate reset action
+      if(formState) {
+        formState.status = 'idle';
+        formState.verification = undefined;
+      }
     }
   };
 
@@ -103,8 +106,11 @@ export function UploadForm() {
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
-    formState.status = 'idle';
-    formState.verification = undefined;
+    // This is not ideal, we should probably have a separate reset action
+    if(formState) {
+        formState.status = 'idle';
+        formState.verification = undefined;
+    }
   };
 
   const verificationResult = formState.verification as Verification | undefined;

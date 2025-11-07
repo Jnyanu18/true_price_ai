@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
-import { useFormState, useFormStatus } from 'react-dom';
+import { useState, useRef, useEffect, useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
 import {
   Dialog,
   DialogContent,
@@ -36,7 +36,7 @@ function SubmitButton() {
 
 export function AddProductDialog() {
   const [open, setOpen] = useState(false);
-  const [state, formAction] = useFormState(addProduct, initialState);
+  const [state, formAction] = useActionState(addProduct, initialState);
   const formRef = useRef<HTMLFormElement>(null);
   const { toast } = useToast();
 
