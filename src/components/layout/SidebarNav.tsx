@@ -17,11 +17,13 @@ import {
   Package,
   Settings,
   HelpCircle,
+  Map,
 } from 'lucide-react';
 
 const menuItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/upload', label: 'Upload &amp; Verify', icon: Upload },
+  { href: '/map', label: 'Price Map', icon: Map },
   { href: '/admin', label: 'Admin', icon: ShieldCheck },
 ];
 

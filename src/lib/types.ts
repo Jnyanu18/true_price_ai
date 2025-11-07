@@ -18,6 +18,10 @@ export type Verification = {
   imageHint: string;
   uploadedAt: string;
   status: VerificationStatus;
+  location?: {
+    lat: number;
+    lng: number;
+  };
   ocrResult: {
     extractedName: string | null;
     extractedPrice: number | null;

@@ -26,6 +26,7 @@ function getPageTitle(pathname: string) {
   if (pathname.startsWith('/upload')) return 'Upload & Verify';
   if (pathname.startsWith('/verify/manual')) return 'Manual Entry';
   if (pathname.startsWith('/verify')) return 'Manual Verification';
+  if (pathname.startsWith('/map')) return 'Price Map';
   if (pathname.startsWith('/admin')) return 'Admin Panel';
   if (pathname.startsWith('/settings')) return 'Settings';
   if (pathname.startsWith('/help')) return 'Help';

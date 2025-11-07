@@ -90,6 +90,18 @@
           "description": "Timestamp of when the image was uploaded.",
           "format": "date-time"
         },
+        "location": {
+          "type": "object",
+          "description": "Optional geolocation of the verification.",
+          "properties": {
+            "lat": {
+              "type": "number"
+            },
+            "lng": {
+              "type": "number"
+            }
+          }
+        },
         "ocrResult": {
           "type": "string",
           "description": "OCR result details."

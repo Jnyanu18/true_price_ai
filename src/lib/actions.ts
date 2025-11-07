@@ -102,6 +102,10 @@ export async function uploadAndVerify(
     imageHint: action === 'demo' ? demoImage.imageHint : 'uploaded image',
     uploadedAt: new Date().toISOString(),
     status: status,
+    location: {
+      lat: 28.6139 + (Math.random() - 0.5) * 10,
+      lng: 77.2090 + (Math.random() - 0.5) * 10,
+    },
     ocrResult: {
       extractedName: nameMatch ? randomProduct.name.split(' ').slice(0, 2).join(' ') : 'Unknown Product',
       extractedPrice: extractedPrice,
@@ -173,6 +177,10 @@ export async function submitManualVerification(
             imageHint: 'manual check',
             uploadedAt: new Date().toISOString(),
             status: status,
+            location: {
+              lat: 28.6139 + (Math.random() - 0.5) * 10,
+              lng: 77.2090 + (Math.random() - 0.5) * 10,
+            },
             ocrResult: { // Using ocrResult to store the manually entered price
                 extractedName: product.name,
                 extractedPrice: price,
