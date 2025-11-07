@@ -16,14 +16,14 @@ L.Icon.Default.mergeOptions({
     shadowUrl: 'https://unpkg.com/leaflet@1.7.1/dist/images/marker-shadow.png',
 });
 
-// A new component to render markers, which can be re-rendered without re-initializing the map.
+// This component handles the dynamic markers. It can re-render safely.
 function Markers({ verifications }: { verifications: Verification[] }) {
     const map = useMap();
     
     React.useEffect(() => {
-        if (verifications.length > 0) {
+        if (verifications && verifications.length > 0) {
             const bounds = L.latLngBounds(verifications.map(v => [v.location!.lat, v.location!.lng]));
-            // Only fly to bounds if it's a valid area, otherwise, it can default to null island
+            // Only fly to bounds if it's a valid area
             if (bounds.isValid()) {
                 map.flyToBounds(bounds, { padding: [50, 50] });
             }
@@ -33,19 +33,22 @@ function Markers({ verifications }: { verifications: Verification[] }) {
     return (
         <>
             {verifications.map(v => (
-              <Marker key={v.id} position={[v.location!.lat, v.location!.lng]}>
-                <Popup>
-                  <div>
-                    <b>{v.matchedProduct?.name || v.ocrResult.extractedName || "Unknown Product"}</b><br/>
-                    Status: {v.status.replace('_', ' ')}<br/>
-                    Price: ₹{v.ocrResult?.extractedPrice?.toFixed(2) || 'N/A'}
-                  </div>
-                </Popup>
-              </Marker>
+              v.location?.lat && v.location?.lng && (
+                <Marker key={v.id} position={[v.location.lat, v.location.lng]}>
+                  <Popup>
+                    <div>
+                      <b>{v.matchedProduct?.name || v.ocrResult.extractedName || "Unknown Product"}</b><br/>
+                      Status: {v.status.replace('_', ' ')}<br/>
+                      Price: ₹{v.ocrResult?.extractedPrice?.toFixed(2) || 'N/A'}
+                    </div>
+                  </Popup>
+                </Marker>
+              )
             ))}
         </>
     );
 }
+
 
 export default function MapView({ verifications }: { verifications: Verification[] | null }) {
   const validVerifications = verifications?.filter(v => v.location?.lat && v.location?.lng) || [];
@@ -58,6 +61,7 @@ export default function MapView({ verifications }: { verifications: Verification
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
+      {/* Markers are now children, so the MapContainer does not re-render when they change */}
       <Markers verifications={validVerifications} />
     </MapContainer>
   );
