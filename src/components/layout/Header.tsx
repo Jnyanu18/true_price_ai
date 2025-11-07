@@ -21,7 +21,8 @@ import Link from 'next/link';
 
 function getPageTitle(pathname: string) {
   if (pathname.startsWith('/dashboard')) return 'Dashboard';
-  if (pathname.startsWith('/upload')) return 'Upload &amp; Verify';
+  if (pathname.startsWith('/upload')) return 'Upload & Verify';
+  if (pathname.startsWith('/verify/manual')) return 'Manual Entry';
   if (pathname.startsWith('/verify')) return 'Manual Verification';
   if (pathname.startsWith('/admin')) return 'Admin Panel';
   return 'TruePrice AI';

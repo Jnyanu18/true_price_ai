@@ -7,10 +7,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import Image from 'next/image';
-import { UploadCloud, X, Loader2 } from 'lucide-react';
+import { UploadCloud, X, Loader2, Edit } from 'lucide-react';
 import { VerificationResult } from './VerificationResult';
 import type { Verification } from '@/lib/types';
 import { useUser } from '@/firebase';
+import Link from 'next/link';
 
 const initialState = {
   status: 'idle',
@@ -47,6 +48,12 @@ function SubmitButton({
       >
         Reset
       </Button>
+      <Link href="/verify/manual" passHref>
+        <Button type="button" variant="secondary">
+          <Edit className="mr-2 h-4 w-4" />
+          Manual Entry
+        </Button>
+      </Link>
     </div>
   );
 }

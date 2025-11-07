@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import type { Product, Verification } from './types';
 import { getFirestore, collection, getDocs, addDoc, doc, getDoc, updateDoc } from 'firebase/firestore';
 import { initializeServerFirebase } from '@/firebase/server';
@@ -101,7 +102,7 @@ export async function uploadAndVerify(
     uploadedAt: new Date().toISOString(),
     status: status,
     ocrResult: {
-      extractedName: randomProduct.name.split(' ').slice(0, 2).join(' '),
+      extractedName: nameMatch ? randomProduct.name.split(' ').slice(0, 2).join(' ') : 'Unknown Product',
       extractedPrice: extractedPrice,
     },
     matchedProductId: nameMatch ? randomProduct.id : null,
@@ -135,14 +136,19 @@ export async function uploadAndVerify(
 
 
 export async function submitManualVerification(prevState: any, formData: FormData): Promise<{ success: boolean; message: string }> {
-  const verificationId = formData.get('verificationId') as string;
+  const verificationId = formData.get('verificationId') as string | undefined;
   const price = parseFloat(formData.get('price') as string);
   const userId = formData.get('userId') as string;
   const isManualEntry = formData.get('isManualEntry') === 'true';
 
-  if(!verificationId || isNaN(price) || !userId) {
-    return { success: false, message: 'Invalid data submitted.' };
+  if (isNaN(price) || !userId) {
+    return { success: false, message: 'Invalid data submitted. Price and user ID are required.' };
   }
+  
+  if (!isManualEntry && !verificationId) {
+    return { success: false, message: 'Invalid data submitted. Verification ID is required for existing entries.'}
+  }
+
 
   try {
     const db = await getDb();
@@ -179,28 +185,62 @@ export async function submitManualVerification(prevState: any, formData: FormDat
       productName = productData.name;
     }
     
-    const verificationRef = doc(db, 'users', userId, 'verifications', verificationId);
+    // If verificationId is present, we update an existing record.
+    // Otherwise (for pure manual entry), we create a new one.
+    if (verificationId) {
+        const verificationRef = doc(db, 'users', userId, 'verifications', verificationId);
 
-    await updateDoc(verificationRef, {
-        status: 'FULLY_VERIFIED',
-        matchedProductId: productId,
-        matchedProduct: { // Denormalize for easier display, matches Verification type
-          id: productId,
-          name: productName,
-          price: price,
-          // We don't have SKU here if it's an existing product without fetching all products, which is inefficient.
-          // This is a trade-off. For now, we'll leave it out.
-        },
-        manualVerification: {
-            verifiedAt: new Date().toISOString(),
-            productId: productId,
-            productName: productName, // Denormalizing for easier display
-        }
-    });
+        await updateDoc(verificationRef, {
+            status: 'FULLY_VERIFIED',
+            matchedProductId: productId,
+            'ocrResult.extractedPrice': price,
+            matchedProduct: { // Denormalize for easier display, matches Verification type
+                id: productId,
+                name: productName,
+                price: price,
+            },
+            manualVerification: {
+                verifiedAt: new Date().toISOString(),
+                productId: productId,
+                productName: productName, // Denormalizing for easier display
+            }
+        });
 
-    revalidatePath(`/verify/${verificationId}`);
+        revalidatePath(`/verify/${verificationId}`);
+    } else {
+        const verificationsRef = collection(db, 'users', userId, 'verifications');
+        await addDoc(verificationsRef, {
+            userId: userId,
+            imageUrl: 'https://placehold.co/600x400/EEE/31343C?text=Manual+Entry',
+            imageHint: 'manual entry',
+            uploadedAt: new Date().toISOString(),
+            status: 'FULLY_VERIFIED',
+            ocrResult: {
+                extractedName: productName,
+                extractedPrice: price,
+            },
+            matchedProductId: productId,
+            comparison: {
+                nameMatch: true,
+                priceMatch: true,
+                priceDifference: 0,
+            },
+            manualVerification: {
+                verifiedAt: new Date().toISOString(),
+                productId: productId,
+                productName: productName,
+            },
+        });
+    }
+
     revalidatePath('/dashboard');
-    return { success: true, message: 'Manual verification submitted successfully.' };
+    if (verificationId) {
+        return { success: true, message: 'Manual verification submitted successfully.' };
+    } else {
+        // After pure manual entry, redirect to dashboard.
+        redirect('/dashboard');
+    }
+
   } catch(error: any) {
       console.error("Error in submitManualVerification:", error);
       return { success: false, message: `An unexpected error occurred: ${error.message}` };

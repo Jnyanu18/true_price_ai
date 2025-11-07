@@ -47,7 +47,7 @@ export function ManualVerificationForm({
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
   const { user } = useUser();
-  const [isManualEntry, setIsManualEntry] = useState(false);
+  const [isManualEntry, setIsManualEntry] = useState(!verification.matchedProductId);
 
   useEffect(() => {
     if (state.message) {
@@ -91,7 +91,7 @@ export function ManualVerificationForm({
         <>
           <div className="space-y-2">
             <Label htmlFor="newProductName">New Product Name</Label>
-            <Input id="newProductName" name="newProductName" placeholder="Enter product name" required={isManualEntry} />
+            <Input id="newProductName" name="newProductName" placeholder="Enter product name" required={isManualEntry} defaultValue={verification.ocrResult.extractedName || ''}/>
           </div>
           <div className="space-y-2">
             <Label htmlFor="newProductSku">New Product SKU</Label>
@@ -101,7 +101,7 @@ export function ManualVerificationForm({
       ) : (
         <div className="space-y-2">
           <Label htmlFor="product">Correct Product</Label>
-          <Select name="productId" required={!isManualEntry}>
+          <Select name="productId" required={!isManualEntry} defaultValue={verification.matchedProductId || undefined}>
             <SelectTrigger>
               <SelectValue placeholder="Select a product" />
             </SelectTrigger>
@@ -126,6 +126,7 @@ export function ManualVerificationForm({
           step="0.01"
           placeholder="e.g., 199.99"
           required
+          defaultValue={verification.ocrResult.extractedPrice || ''}
         />
       </div>
       
