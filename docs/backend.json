@@ -1,0 +1,199 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the TruePrice AI application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user entity."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the user.",
+          "format": "email"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name of the user."
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "URL of the user's profile picture.",
+          "format": "uri"
+        },
+        "isAdmin": {
+          "type": "boolean",
+          "description": "Indicates if the user has admin privileges."
+        }
+      },
+      "required": [
+        "id",
+        "email"
+      ]
+    },
+    "Product": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Product",
+      "type": "object",
+      "description": "Represents a product in the TruePrice AI database.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the product entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the product."
+        },
+        "sku": {
+          "type": "string",
+          "description": "Stock keeping unit (SKU) of the product."
+        },
+        "prices": {
+          "type": "string",
+          "description": "Price of the product."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "Verification": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Verification",
+      "type": "object",
+      "description": "Represents a verification record in the TruePrice AI application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the verification entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Verification)"
+        },
+        "imagePath": {
+          "type": "string",
+          "description": "Path to the uploaded image in Firebase Storage."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Public URL of the uploaded image.",
+          "format": "uri"
+        },
+        "uploadedAt": {
+          "type": "string",
+          "description": "Timestamp of when the image was uploaded.",
+          "format": "date-time"
+        },
+        "ocrResult": {
+          "type": "string",
+          "description": "OCR result details."
+        },
+        "matchedProductId": {
+          "type": "string",
+          "description": "Reference to Product. (Relationship: Product 1:N Verification)"
+        },
+        "comparison": {
+          "type": "string",
+          "description": "Comparison details."
+        },
+        "status": {
+          "type": "string",
+          "description": "Status of the verification (FULLY_VERIFIED, PARTIAL_VERIFIED, MISMATCH)."
+        }
+      },
+      "required": [
+        "id",
+        "imagePath",
+        "imageUrl",
+        "uploadedAt",
+        "ocrResult",
+        "status"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profile information. Path-based ownership ensures only the user (or an admin) can access their data.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/products/{productId}",
+        "definition": {
+          "entityName": "Product",
+          "schema": {
+            "$ref": "#/backend/entities/Product"
+          },
+          "description": "Stores product information. Write access is restricted to admins.",
+          "params": [
+            {
+              "name": "productId",
+              "description": "The unique identifier for the product."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/verifications/{verificationId}",
+        "definition": {
+          "entityName": "Verification",
+          "schema": {
+            "$ref": "#/backend/entities/Verification"
+          },
+          "description": "Stores verification records for each user. Path-based ownership ensures only the user can access their verifications.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "verificationId",
+              "description": "The unique identifier for the verification record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/roles_admin/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Collection to store admin roles. The presence of a document with the user's ID grants admin privileges.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to provide a secure, scalable, and easily debuggable system for the TruePrice AI application, focusing on authorization independence and clear security rules.  Key strategies employed include authorization independence via denormalization, structural segregation for homogeneous security posture, and access modeling for standardization.\n\n*   **User Data:** User profiles are stored in `/users/{userId}`. This path-based ownership ensures only the user (or an admin) can access their data.\n*   **Products:** Product data is stored in a root-level collection `/products`.  Write access is restricted to admins via a global role check (existence of a document in `/roles_admin/{userId}`).  This segregation enforces a consistent security posture for all product documents.\n*   **Verifications:** Verification documents, associated with a user, are stored under the path `/users/{userId}/verifications/{verificationId}`. This path-based ownership ensures that only the user who created the verification (or an admin) can access it.  The `userId` is inherently associated with the document path, providing implicit authorization context.\n*   **Admin Roles:** Admin privileges are managed through the `/roles_admin/{userId}` collection. The presence of a document with the user's ID in this collection grants admin privileges. This existence-based check simplifies security rules and avoids complex data reads.\n\n**Authorization Independence and QAPs:**\n\n*   **Authorization Independence:** This structure achieves authorization independence by avoiding hierarchical `get()` calls in the security rules.  Authorization context is directly available from the `request.auth.uid` and the document path (e.g., `/users/{userId}`).\n*   **QAPs (Rules are not Filters):** The structure supports secure `list` operations.  For example, listing verifications is secured by the path `/users/{userId}/verifications`.  The rules can enforce that only the authenticated user matching the `userId` in the path can list verifications, preventing unauthorized access to other users' verifications.\n    *   Admin list operations can be supported by checking for the existence of a document in `/roles_admin/{userId}`.\n\nThis design ensures that security rules are simple, robust, and easily auditable, aligning with the core design principles and strategy mandates."
+  }
+}

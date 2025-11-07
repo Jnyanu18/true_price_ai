@@ -1,0 +1,161 @@
+/**
+ * @fileOverview Firestore Security Rules for TruePrice AI application.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model for user profiles and verifications,
+ * while restricting product data modifications to admin users. Authorization is primarily
+ * path-based, leveraging the `request.auth.uid` and document paths to determine access.
+ * Admin privileges are granted based on the existence of a user ID in the `/roles_admin` collection.
+ *
+ * Data Structure:
+ * - `/users/{userId}`: Stores user profile information. Only the user (or an admin) can access their own profile.
+ * - `/products/{productId}`: Stores product data. Only admins can create, update, or delete products. Public read access.
+ * - `/users/{userId}/verifications/{verificationId}`: Stores verification records associated with each user.
+ *   Only the user (or an admin) can access their verifications.
+ * - `/roles_admin/{userId}`: Used to grant admin privileges. The existence of a document with a user's ID
+ *   grants that user admin rights.
+ *
+ * Key Security Decisions:
+ * - User listing is disabled for privacy.
+ * - Products are publicly readable but only modifiable by admins.
+ * - Verification records are private and accessible only to the owning user (or an admin).
+ * - Admin status is determined by the presence of a document in `/roles_admin/{userId}`, avoiding data reads.
+ *
+ * Denormalization for Authorization:
+ * - The data structure is designed to avoid the need for `get()` calls in security rules.
+ *   Authorization context is derived directly from the `request.auth.uid` and document paths.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Grants access to user profiles based on ownership and admin roles.
+     * @path /users/{userId}
+     * @allow (get, create, update, delete, list) if the user is the owner or an admin.
+     *  Example:
+     *   - Allowed: `get` requests from the user with `auth.uid == userId`
+     *   - Allowed: `create` request from user `auth.uid == userId` to create their profile
+     * @deny Any operation if the user is not the owner and not an admin.
+     *  Example:
+     *   - Denied: `get` requests from any other user.
+     *   - Denied: `create` request from user `auth.uid != userId`
+     * @principle Enforces document ownership for writes, restricts reads to owner or admin.
+     */
+    match /users/{userId} {
+      // Helper function to check if the user is the owner
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      // Helper function to check if the user is an admin by checking the existence of a admin document
+      function isAdmin() {
+        return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+      }
+
+      // Helper function to check if the user is the owner
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      // Read rules
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if false; // Disable listing of all users
+
+      // Write rules
+      allow create: if isOwner(userId); // User can create their own profile
+      allow update: if isExistingOwner(userId) || isAdmin(); // User or admin can update
+      allow delete: if isExistingOwner(userId) || isAdmin(); // User or admin can delete
+    }
+
+    /**
+     * @description Manages product data with public read access and admin-only write access.
+     * @path /products/{productId}
+     * @allow (get, list) to anyone
+     *  Example:
+     *   - Allowed: `get` requests from any user (or unauthenticated user)
+     * @allow (create, update, delete) only to admins
+     *  Example:
+     *   - Allowed: `create` requests from admin user with document `/roles_admin/{auth.uid}` existing
+     * @deny Any create, update, delete operation if the user is not an admin.
+     *  Example:
+     *   - Denied: `create` requests from regular user
+     * @principle Restricts write access to admins while allowing public read access.
+     */
+    match /products/{productId} {
+      // Helper function to check if the user is an admin by checking the existence of a admin document
+      function isAdmin() {
+        return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+      }
+
+      // Read rules: Public read access
+      allow get: if true;
+      allow list: if true;
+
+      // Write rules: Admin-only access
+      allow create: if isAdmin();
+      allow update: if isAdmin() && resource != null;
+      allow delete: if isAdmin() && resource != null;
+    }
+
+    /**
+     * @description Manages verification records for users with path-based ownership.
+     * @path /users/{userId}/verifications/{verificationId}
+     * @allow (get, list, create, update, delete) if the user is the owner or an admin.
+     *  Example:
+     *   - Allowed: `get` requests from the user with `auth.uid == userId`
+     *   - Allowed: `create` request from user `auth.uid == userId` to create verification documents under their user ID
+     * @deny Any operation if the user is not the owner and not an admin.
+     *  Example:
+     *   - Denied: `get` requests from any other user.
+     *   - Denied: `create` request from user `auth.uid != userId`
+     * @principle Enforces document ownership, restricts access to owner or admin.
+     */
+    match /users/{userId}/verifications/{verificationId} {
+      // Helper function to check if the user is the owner
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      // Helper function to check if the user is an admin by checking the existence of a admin document
+      function isAdmin() {
+        return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+      }
+
+      // Helper function to check if the user is the owner
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      // Read rules
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isOwner(userId) || isAdmin();
+
+      // Write rules
+      allow create: if isOwner(userId); // User can create verification documents under their user ID
+      allow update: if isExistingOwner(userId) || isAdmin(); // User or admin can update
+      allow delete: if isExistingOwner(userId) || isAdmin(); // User or admin can delete
+    }
+
+    /**
+     * @description Manages admin roles based on the existence of a document.
+     * @path /roles_admin/{userId}
+     * @allow create if the authenticated user's ID matches the document ID
+     * @deny any other operation.
+     * @principle Existence-based admin role management.
+     */
+    match /roles_admin/{userId} {
+        // Helper function to check if the user is the owner
+        function isOwner(userId) {
+          return request.auth.uid == userId;
+        }
+
+        allow get: if false;
+        allow list: if false;
+
+        allow create: if isOwner(userId);
+        allow update: if false;
+        allow delete: if false;
+    }
+  }
+}
