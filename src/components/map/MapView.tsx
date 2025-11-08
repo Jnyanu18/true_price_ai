@@ -1,8 +1,7 @@
 'use client'
 
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import type { Verification, VerificationStatus } from '@/lib/types';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collectionGroup, query } from 'firebase/firestore';
@@ -46,6 +45,7 @@ const defaultIcon = new L.Icon({
     shadowSize: [41, 41]
 });
 
+
 // Function to select an icon based on verification status
 function getIconForStatus(status: VerificationStatus) {
     switch (status) {
@@ -61,41 +61,11 @@ function getIconForStatus(status: VerificationStatus) {
 }
 
 
-function Markers({ verifications }: { verifications: Verification[] }) {
-  const map = useMap();
-
-  useEffect(() => {
-    if (verifications.length > 0) {
-      const validLocations = verifications.filter(v => v.location?.lat && v.location?.lng);
-      if (validLocations.length > 0) {
-        const bounds = new L.LatLngBounds(validLocations.map(v => [v.location!.lat, v.location!.lng]));
-        map.fitBounds(bounds, { padding: [50, 50] });
-      }
-    }
-  }, [verifications, map]);
-
-  return (
-    <>
-      {verifications.map(v => (
-        v.location?.lat && v.location?.lng && (
-          <Marker key={v.id} position={[v.location.lat, v.location.lng]} icon={getIconForStatus(v.status)}>
-            <Popup>
-              <div>
-                <b>{v.matchedProduct?.name || v.ocrResult.extractedName || "Unknown Product"}</b><br/>
-                Status: {v.status.replace('_', ' ')}<br/>
-                Price: {v.ocrResult?.extractedPrice ? `₹${v.ocrResult.extractedPrice.toFixed(2)}` : 'N/A'}
-              </div>
-            </Popup>
-          </Marker>
-        )
-      ))}
-    </>
-  );
-}
-
-
 export default function MapView() {
   const firestore = useFirestore();
+  const mapRef = useRef<L.Map | null>(null);
+  const mapContainerRef = useRef<HTMLDivElement>(null);
+  const markersRef = useRef<L.LayerGroup>(new L.LayerGroup());
 
   const verificationsQuery = useMemoFirebase(() => {
     if (!firestore) return null;
@@ -104,20 +74,60 @@ export default function MapView() {
 
   const { data: verifications, isLoading } = useCollection<Verification>(verificationsQuery);
 
-  const validVerifications = verifications?.filter(v => v.location?.lat && v.location?.lng) || [];
-  const center = [20.5937, 78.9629] as [number, number];
+  // Effect to initialize the map ONCE
+  useEffect(() => {
+    if (mapContainerRef.current && !mapRef.current) {
+      const map = L.map(mapContainerRef.current).setView([20.5937, 78.9629], 5);
+      
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      }).addTo(map);
+
+      mapRef.current = map;
+      markersRef.current.addTo(map);
+    }
+  }, []); // Empty dependency array ensures this runs only once
+
+
+  // Effect to update markers when data changes
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !verifications) return;
+
+    // Clear existing markers
+    markersRef.current.clearLayers();
+
+    const validLocations: L.LatLngExpression[] = [];
+
+    verifications.forEach(v => {
+      if (v.location?.lat && v.location?.lng) {
+        validLocations.push([v.location.lat, v.location.lng]);
+
+        const marker = L.marker([v.location.lat, v.location.lng], { icon: getIconForStatus(v.status) });
+        
+        marker.bindPopup(`
+          <div>
+            <b>${v.matchedProduct?.name || v.ocrResult.extractedName || "Unknown Product"}</b><br/>
+            Status: ${v.status.replace('_', ' ')}<br/>
+            Price: ${v.ocrResult?.extractedPrice ? `₹${v.ocrResult.extractedPrice.toFixed(2)}` : 'N/A'}
+          </div>
+        `);
+
+        markersRef.current.addLayer(marker);
+      }
+    });
+
+    if (validLocations.length > 0) {
+      map.fitBounds(validLocations, { padding: [50, 50] });
+    }
+
+  }, [verifications]);
+
 
   if (isLoading && !verifications) {
     return <Skeleton className="h-[600px] w-full rounded-lg" />;
   }
 
-  return (
-    <MapContainer center={center} zoom={5} style={{ height: '600px', width: '100%' }} className="rounded-lg">
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
-      <Markers verifications={validVerifications} />
-    </MapContainer>
-  );
+  // This div is the container for the programmatically created map
+  return <div ref={mapContainerRef} style={{ height: '600px', width: '100%' }} className="rounded-lg" />;
 }
