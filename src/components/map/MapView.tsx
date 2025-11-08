@@ -107,7 +107,7 @@ export default function MapView() {
   const validVerifications = verifications?.filter(v => v.location?.lat && v.location?.lng) || [];
   const center = [20.5937, 78.9629] as [number, number];
 
-  if (isLoading) {
+  if (isLoading && !verifications) {
     return <Skeleton className="h-[600px] w-full rounded-lg" />;
   }
 
